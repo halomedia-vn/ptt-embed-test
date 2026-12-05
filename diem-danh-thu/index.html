@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#10322C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PTT thử">
 <title>PTT Ranking · bản thử điểm danh</title>
 <style>
 html,body{margin:0;padding:0;height:100%;background:#10322C}
@@ -23,9 +25,10 @@ document.getElementById('app').src = EXEC + location.search;
 window.addEventListener('message', function (ev) {
   if (!ev.data || ev.data.ptt !== 'geo?' || !/\.googleusercontent\.com$/.test(new URL(ev.origin).hostname)) return;
   var reply = function (m) { ev.source.postMessage(Object.assign({ ptt: 'geo' }, m), ev.origin); };
+  reply({ wait: 1 });   // báo app: trang ngoài đang lấy vị trí, đừng bỏ cuộc
   if (!navigator.geolocation) return reply({ err: 'Trình duyệt này không lấy được vị trí.' });
   navigator.geolocation.getCurrentPosition(function (p) { reply({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }); },
-    function (e) { reply({ err: e.code === 1 ? 'Bạn chưa cho phép dùng vị trí. Vào cài đặt trình duyệt, cho phép vị trí cho trang này rồi bấm lại.' : 'Chưa lấy được vị trí. Bật định vị (GPS), ra chỗ thoáng rồi bấm lại.' }); },
+    function (e) { reply({ denied: e.code === 1, err: e.code === 1 ? 'Bạn chưa cho phép dùng vị trí. Vào cài đặt trình duyệt, cho phép vị trí cho trang này rồi bấm lại.' : 'Chưa lấy được vị trí. Bật định vị (GPS), ra chỗ thoáng rồi bấm lại.' }); },
     { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
 });
 </script>
