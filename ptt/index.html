@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#10322C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PTT Ranking">
+<title>PTT Ranking</title>
+<style>
+html,body{margin:0;padding:0;height:100%;background:#10322C}
+iframe{position:fixed;top:0;left:0;width:100%;height:100%;border:0;display:block}
+</style>
+</head>
+<body>
+<iframe id="app" title="PTT Ranking" allow="geolocation; clipboard-write; clipboard-read" referrerpolicy="no-referrer"></iframe>
+<script>
+// Web chính PTT Ranking. Trang này giữ mã điểm danh và mã máy rồi chuyển vào app.
+var EXEC = 'https://script.google.com/macros/s/AKfycbyv0asc0zCqtCNU6cVq9Ava_gzE3-9yftAuOO8QtwiuwbPZN54pS5EAcUsfs0LA2kIg7A/exec';
+// Trang này giữ mã thành viên và mã máy (Safari không giữ lâu bộ nhớ của khung app nhúng).
+var get = function (k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+var put = function (k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) { /* chế độ riêng tư */ } };
+var q = new URLSearchParams(location.search), m = (q.get('m') || '').replace(/\D/g, '');
+var dev = get('ptt_dev');
+if (!/^[A-Za-z0-9_-]{8,40}$/.test(dev)) { var a = new Uint8Array(9); crypto.getRandomValues(a); dev = 'w' + Array.from(a, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); put('ptt_dev', dev); }
+var fresh = m.length === 6;
+if (fresh) put('ptt_mcode', m); else m = get('ptt_mcode');
+var p = new URLSearchParams();
+if (q.get('v')) p.set('v', q.get('v'));
+if (m) p.set('m', m);
+p.set('d', dev);
+if (fresh) p.set('n', '1');
+document.getElementById('app').src = EXEC + '?' + p.toString();
+// App báo đã lưu hoặc bỏ mã thì nhớ theo
+window.addEventListener('message', function (ev) {
+  if (!ev.data || ev.data.ptt !== 'mcode' || !/\.googleusercontent\.com$/.test(new URL(ev.origin).hostname)) return;
+  var c = String(ev.data.code || '').replace(/\D/g, '');
+  put('ptt_mcode', c.length === 6 ? c : '');
+});
+// App nhúng không tự lấy được vị trí thì nhờ trang này lấy giúp rồi trả về
+window.addEventListener('message', function (ev) {
+  if (!ev.data || ev.data.ptt !== 'geo?' || !/\.googleusercontent\.com$/.test(new URL(ev.origin).hostname)) return;
+  var reply = function (m) { ev.source.postMessage(Object.assign({ ptt: 'geo' }, m), ev.origin); };
+  reply({ wait: 1 });   // báo app: trang ngoài đang lấy vị trí, đừng bỏ cuộc
+  if (!navigator.geolocation) return reply({ err: 'Trình duyệt này không lấy được vị trí.' });
+  navigator.geolocation.getCurrentPosition(function (p) { reply({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }); },
+    function (e) { reply({ denied: e.code === 1, err: e.code === 1 ? 'Bạn chưa cho phép dùng vị trí. Vào cài đặt trình duyệt, cho phép vị trí cho trang này rồi bấm lại.' : 'Chưa lấy được vị trí. Bật định vị (GPS), ra chỗ thoáng rồi bấm lại.' }); },
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+});
+</script>
+</body>
+</html>
