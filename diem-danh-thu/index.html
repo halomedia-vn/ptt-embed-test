@@ -20,7 +20,26 @@ iframe{position:fixed;top:22px;left:0;width:100%;height:calc(100% - 22px);border
 <script>
 // Bản sao (script 153JF…), KHÔNG phải web chính. Chuyển tiếp ?m=<mã> vào app.
 var EXEC = 'https://script.google.com/macros/s/AKfycbxKKIcal4To7LqiS8E1xZ82vxGuTKuRMlG8NkNlmRd_Ad31fdQKzxR4u8EyFK-zpjAl/exec';
-document.getElementById('app').src = EXEC + location.search;
+// Trang này giữ mã thành viên và mã máy (Safari không giữ lâu bộ nhớ của khung app nhúng).
+var get = function (k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+var put = function (k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) { /* chế độ riêng tư */ } };
+var q = new URLSearchParams(location.search), m = (q.get('m') || '').replace(/\D/g, '');
+var dev = get('ptt_dev');
+if (!/^[A-Za-z0-9_-]{8,40}$/.test(dev)) { var a = new Uint8Array(9); crypto.getRandomValues(a); dev = 'w' + Array.from(a, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); put('ptt_dev', dev); }
+var fresh = m.length === 6;
+if (fresh) put('ptt_mcode', m); else m = get('ptt_mcode');
+var p = new URLSearchParams();
+if (q.get('v')) p.set('v', q.get('v'));
+if (m) p.set('m', m);
+p.set('d', dev);
+if (fresh) p.set('n', '1');
+document.getElementById('app').src = EXEC + '?' + p.toString();
+// App báo đã lưu hoặc bỏ mã thì nhớ theo
+window.addEventListener('message', function (ev) {
+  if (!ev.data || ev.data.ptt !== 'mcode' || !/\.googleusercontent\.com$/.test(new URL(ev.origin).hostname)) return;
+  var c = String(ev.data.code || '').replace(/\D/g, '');
+  put('ptt_mcode', c.length === 6 ? c : '');
+});
 // App nhúng không tự lấy được vị trí thì nhờ trang này lấy giúp rồi trả về
 window.addEventListener('message', function (ev) {
   if (!ev.data || ev.data.ptt !== 'geo?' || !/\.googleusercontent\.com$/.test(new URL(ev.origin).hostname)) return;
